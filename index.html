@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The Binge Library</title>
+    <meta
+      name="description"
+      content="A brutalist web series tracker. Organize your binge-watching with a Kanban board. Search, track, and conquer your watchlist."
+    />
+    <link rel="icon" type="image/png" href="flaticon.png" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="index.css" />
+
+
+  </head>
+  <body>
+    <!-- =========================================================
+       HEADER
+       ========================================================= -->
+    <header class="app-header" id="app-header">
+      <a class="app-logo" href="#" onclick="return false;">
+        <img
+          src="flaticon.png"
+          alt="THE.BINGE.LIBRARY Logo"
+          class="app-logo__icon"
+        />
+        <span class="app-logo__title">
+          <span class="app-logo__text">the.binge</span>
+          <span class="app-logo__text app-logo__accent">.library</span>
+        </span>
+      </a>
+
+      <div class="header-search">
+        <input
+          type="text"
+          class="header-search__input"
+          id="header-search-input"
+          placeholder="SEARCH SHOWS..."
+          readonly
+          aria-label="Search for web series"
+        />
+      </div>
+      <div class="header-controls">
+
+        <div class="column-sort-dropdown global-sort-dropdown">
+          <button
+            class="column-sort-btn"
+            id="global-sort-btn"
+            title="Sort Board"
+            aria-haspopup="true"
+            aria-expanded="false"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <line x1="21" y1="10" x2="7" y2="10"></line>
+              <line x1="21" y1="6" x2="3" y2="6"></line>
+              <line x1="21" y1="14" x2="11" y2="14"></line>
+              <line x1="21" y1="18" x2="15" y2="18"></line>
+            </svg>
+          </button>
+          <div class="column-sort-menu" id="global-sort-menu">
+            <button class="column-sort-item" data-value="az">A - Z</button>
+            <button class="column-sort-item" data-value="za">Z - A</button>
+            <button class="column-sort-item" data-value="upcoming">
+              Upcoming
+            </button>
+          </div>
+        </div>
+        <button
+          class="header-download-btn"
+          id="header-download-btn"
+          title="DOWNLOAD BINGE LIST"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+        <span
+          class="header-total-count"
+          id="header-total-count"
+          title="Total shows in library"
+          >0</span
+        >
+        <button
+          class="header-logout-btn"
+          id="header-logout-btn"
+          title="LOGOUT"
+          style="display: none"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+        <button
+          class="header-login-btn"
+          id="header-login-btn"
+          title="SIGN IN"
+        >
+          <span>SIGN IN</span>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            style="margin-left: 4px;"
+          >
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================
+       LANDING PAGE
+       ========================================================= -->
+    <section class="landing-page" id="landing-page">
+      <div class="landing-left-panel">
+        <div class="landing-marquee-container" id="landing-marquee-container">
+          <div class="landing-marquee-content" id="marquee-content">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <div class="landing-hero">
+          <h1 class="landing-title">
+            CONQUER YOUR <span class="landing-title__accent">WATCHLIST.</span>
+          </h1>
+          <p class="landing-subtitle">
+            Organize your binge-watching journey with an interactive Kanban board. Search, track, and master your watchlist in pure neo-brutalist style.
+          </p>
+          <button class="landing-cta-btn" id="landing-cta-btn">
+            GET STARTED NOW →
+          </button>
+        </div>
+      </div>
+
+      <div class="landing-features">
+        <div class="feature-card feature-card--search">
+          <div class="feature-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <h3 class="feature-card__title">Instant Search</h3>
+          <p class="feature-card__text">Powered by the TVMaze API. Find any web series or TV show instantly and view detailed metadata.</p>
+        </div>
+        <div class="feature-card feature-card--kanban">
+          <div class="feature-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="9" y1="3" x2="9" y2="21"></line>
+              <line x1="15" y1="3" x2="15" y2="21"></line>
+            </svg>
+          </div>
+          <h3 class="feature-card__title">Kanban Tracking</h3>
+          <p class="feature-card__text">Drag and drop shows between columns: Want to Watch, Watching, Completed, or Discontinued.</p>
+        </div>
+        <div class="feature-card feature-card--episodes">
+          <div class="feature-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+          <h3 class="feature-card__title">Episode Log</h3>
+          <p class="feature-card__text">Check off individual episodes and seasons. Keep precise track of exactly where you left off.</p>
+        </div>
+        <div class="feature-card feature-card--stats">
+          <div class="feature-card__icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <h3 class="feature-card__title">Stats & Backup</h3>
+          <p class="feature-card__text">Track your library size, view upcoming show checkouts, and download your watch data anytime.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+       KANBAN BOARD
+       ========================================================= -->
+    <main class="kanban" id="kanban-board" aria-label="Kanban Board">
+      <!-- Column: Want to Watch -->
+      <section
+        class="kanban-column kanban-column--want"
+        data-column="want"
+        id="column-want"
+      >
+        <div class="kanban-column__header">
+          <h2 class="kanban-column__title">Want to Watch</h2>
+          <span class="kanban-column__count" id="column-count-want">0</span>
+        </div>
+        <div class="kanban-column__cards" id="cards-want"></div>
+      </section>
+
+      <!-- Column: Watching -->
+      <section
+        class="kanban-column kanban-column--watching"
+        data-column="watching"
+        id="column-watching"
+      >
+        <div class="kanban-column__header">
+          <h2 class="kanban-column__title">Watching</h2>
+          <span class="kanban-column__count" id="column-count-watching">0</span>
+        </div>
+        <div class="kanban-column__cards" id="cards-watching"></div>
+      </section>
+
+      <!-- Column: Completed -->
+      <section
+        class="kanban-column kanban-column--completed"
+        data-column="completed"
+        id="column-completed"
+      >
+        <div class="kanban-column__header">
+          <h2 class="kanban-column__title">Completed</h2>
+          <span class="kanban-column__count" id="column-count-completed"
+            >0</span
+          >
+        </div>
+        <div class="kanban-column__cards" id="cards-completed"></div>
+      </section>
+
+      <!-- Column: Discontinued -->
+      <section
+        class="kanban-column kanban-column--discontinued"
+        data-column="discontinued"
+        id="column-discontinued"
+      >
+        <div class="kanban-column__header">
+          <h2 class="kanban-column__title">Discontinued</h2>
+          <span class="kanban-column__count" id="column-count-discontinued"
+            >0</span
+          >
+        </div>
+        <div class="kanban-column__cards" id="cards-discontinued"></div>
+      </section>
+    </main>
+
+    <!-- =========================================================
+       SEARCH MODAL
+       ========================================================= -->
+    <div
+      class="modal-overlay"
+      id="search-modal"
+      role="dialog"
+      aria-label="Search for shows"
+    >
+      <div class="modal">
+        <div class="modal__header">
+          <input
+            type="text"
+            class="modal__search-input"
+            id="modal-search-input"
+            placeholder="TYPE A SHOW NAME..."
+            autofocus
+            aria-label="Search shows by name"
+          />
+          <button
+            class="modal__close"
+            id="search-modal-close"
+            aria-label="Close search"
+          >
+            ESC
+          </button>
+        </div>
+        <div class="modal__body" id="search-results-container">
+          <p class="modal__status" id="search-status">
+            Press <strong>/</strong> or click the search bar to begin
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       DETAIL MODAL
+       ========================================================= -->
+    <div
+      class="modal-overlay detail-modal"
+      id="detail-modal"
+      role="dialog"
+      aria-label="Show details"
+    >
+      <div class="modal">
+        <div class="detail__content" id="detail-content">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+       FOOTER
+       ========================================================= -->
+    <footer class="app-footer">
+      <p class="app-footer__text">
+        Made by <a href="https://www.alvinsonny.me" target="_blank" rel="noopener noreferrer" class="app-footer__accent app-footer__link">Alvin</a>
+      </p>
+      <!-- Dynamic QR Code Container -->
+      <div class="board-qr-container" id="board-qr-container">
+        <img class="board-qr-image" id="board-qr-image" src="" alt="QR Code" />
+        <span class="board-qr-label">Scan to Share</span>
+      </div>
+    </footer>
+
+    <!-- =========================================================
+       AUTH OVERLAY (LOGIN / REGISTRATION)
+       ========================================================= -->
+    <div class="auth-overlay" id="auth-overlay">
+      <div class="auth-card">
+        <button
+          type="button"
+          class="auth-close-btn"
+          id="auth-close-btn"
+          aria-label="Close authentication form"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <div class="auth-logo">
+          <img src="flaticon.png" alt="Logo" class="auth-logo__icon" />
+          <span class="auth-logo__title">
+            <span class="auth-logo__text">the.binge</span>
+            <span class="auth-logo__text auth-logo__accent">.library</span>
+          </span>
+        </div>
+        <p class="auth-subtitle">CONQUER YOUR WATCHLIST. START TRACKING.</p>
+
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab-btn active" id="tab-login-btn">
+            LOGIN
+          </button>
+          <button type="button" class="auth-tab-btn" id="tab-register-btn">
+            REGISTER
+          </button>
+        </div>
+
+        <!-- Login Form -->
+        <form id="login-form" class="auth-form active" novalidate>
+          <div class="auth-field">
+            <label for="login-username">USERNAME</label>
+            <input
+              type="text"
+              id="login-username"
+              required
+              autocomplete="username"
+            />
+          </div>
+          <div class="auth-field">
+            <label for="login-password">PASSWORD</label>
+            <input
+              type="password"
+              id="login-password"
+              required
+              autocomplete="current-password"
+            />
+          </div>
+          <div id="login-error" class="auth-error" style="display: none"></div>
+          <button type="submit" class="auth-submit-btn">SIGN IN →</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="register-form" class="auth-form" novalidate>
+          <div class="auth-field">
+            <label for="register-username">USERNAME</label>
+            <input
+              type="text"
+              id="register-username"
+              required
+              autocomplete="username"
+            />
+          </div>
+          <div class="auth-field">
+            <label for="register-password">PASSWORD</label>
+            <input
+              type="password"
+              id="register-password"
+              required
+              autocomplete="new-password"
+            />
+          </div>
+          <div
+            id="register-error"
+            class="auth-error"
+            style="display: none"
+          ></div>
+          <div class="auth-rules">
+            <span class="auth-rules__title">REGISTRATION RULES:</span>
+            <ul class="auth-rules__list">
+              <li>Username must be 3 to 20 characters.</li>
+              <li>Password must be at least 6 characters.</li>
+              <li class="auth-rules__highlight">Store your password carefully! You will require it to access your watchlist in the future.</li>
+            </ul>
+          </div>
+          <button type="submit" class="auth-submit-btn">
+            CREATE ACCOUNT →
+          </button>
+        </form>
+      </div>
+    </div>
+
+
+
+    <!-- =========================================================
+       SCRIPTS
+       ========================================================= -->
+    <script src="app.js"></script>
+  </body>
+</html>
