@@ -35,7 +35,6 @@ the.binge.library/
 ├── flaticon.png
 ├── index.css
 ├── index.html
-├── schema.sql
 ├── .gitignore
 └── README.md
 ```

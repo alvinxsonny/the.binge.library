@@ -5,3 +5,7 @@
 .vscode/
 .idea/
 *.swp
+
+# Database files
+schema.sql
+
