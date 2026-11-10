@@ -21,7 +21,8 @@
     <!-- Styles -->
     <link rel="stylesheet" href="index.css" />
 
-
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body>
     <!-- =========================================================
@@ -112,6 +113,10 @@
           title="Total shows in library"
           >0</span
         >
+        <div class="header-user" id="header-user" style="display: none;" title="Logged in user">
+          <img class="header-user__avatar" id="header-user-avatar" src="" alt="Profile" referrerpolicy="no-referrer" />
+          <div class="header-user__fallback" id="header-user-fallback" style="display: none;"></div>
+        </div>
         <button
           class="header-logout-btn"
           id="header-logout-btn"
@@ -388,78 +393,36 @@
             <span class="auth-logo__text auth-logo__accent">.library</span>
           </span>
         </div>
-        <p class="auth-subtitle">CONQUER YOUR WATCHLIST. START TRACKING.</p>
+        <p class="auth-subtitle">ONE-CLICK ACCESS TO YOUR WATCHLIST</p>
 
-        <div class="auth-tabs">
-          <button type="button" class="auth-tab-btn active" id="tab-login-btn">
-            LOGIN
+        <div class="auth-google-section">
+          <button type="button" class="google-auth-btn" id="custom-google-btn">
+            <svg class="google-auth-btn__icon" viewBox="0 0 24 24" width="20" height="20">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.15z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.27v3.14C3.26 21.36 7.33 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.59H1.27C.46 8.21 0 10.05 0 12s.46 3.79 1.27 5.41l4.01-3.14z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.27 6.59l4.01 3.14c.95-2.83 3.6-4.98 6.72-4.98z"/>
+            </svg>
+            <span class="google-auth-btn__text">CONTINUE WITH GOOGLE →</span>
           </button>
-          <button type="button" class="auth-tab-btn" id="tab-register-btn">
-            REGISTER
-          </button>
+          <div id="google-btn" style="display: none;"></div>
+          <div id="auth-error" class="auth-error" style="display: none"></div>
         </div>
 
-        <!-- Login Form -->
-        <form id="login-form" class="auth-form active" novalidate>
-          <div class="auth-field">
-            <label for="login-username">USERNAME</label>
-            <input
-              type="text"
-              id="login-username"
-              required
-              autocomplete="username"
-            />
+        <div class="auth-perks">
+          <div class="auth-perk-item">
+            <span class="auth-perk-dot"></span>
+            <span>Instant 1-click sign in & registration</span>
           </div>
-          <div class="auth-field">
-            <label for="login-password">PASSWORD</label>
-            <input
-              type="password"
-              id="login-password"
-              required
-              autocomplete="current-password"
-            />
+          <div class="auth-perk-item">
+            <span class="auth-perk-dot"></span>
+            <span>Syncs your board across mobile & desktop</span>
           </div>
-          <div id="login-error" class="auth-error" style="display: none"></div>
-          <button type="submit" class="auth-submit-btn">SIGN IN →</button>
-        </form>
-
-        <!-- Register Form -->
-        <form id="register-form" class="auth-form" novalidate>
-          <div class="auth-field">
-            <label for="register-username">USERNAME</label>
-            <input
-              type="text"
-              id="register-username"
-              required
-              autocomplete="username"
-            />
+          <div class="auth-perk-item">
+            <span class="auth-perk-dot"></span>
+            <span>Secure & private — no passwords to remember</span>
           </div>
-          <div class="auth-field">
-            <label for="register-password">PASSWORD</label>
-            <input
-              type="password"
-              id="register-password"
-              required
-              autocomplete="new-password"
-            />
-          </div>
-          <div
-            id="register-error"
-            class="auth-error"
-            style="display: none"
-          ></div>
-          <div class="auth-rules">
-            <span class="auth-rules__title">REGISTRATION RULES:</span>
-            <ul class="auth-rules__list">
-              <li>Username must be 3 to 20 characters.</li>
-              <li>Password must be at least 6 characters.</li>
-              <li class="auth-rules__highlight">Store your password carefully! You will require it to access your watchlist in the future.</li>
-            </ul>
-          </div>
-          <button type="submit" class="auth-submit-btn">
-            CREATE ACCOUNT →
-          </button>
-        </form>
+        </div>
       </div>
     </div>
 

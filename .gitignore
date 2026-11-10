@@ -8,4 +8,9 @@
 
 # Database files
 schema.sql
+*.sql
+binge_library_backup.sql
+
+# Server configuration
+.htaccess
 

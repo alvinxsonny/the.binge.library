@@ -2209,107 +2209,79 @@ body.authenticated #header-login-btn {
   margin-bottom: var(--pad-xs);
 }
 
-.auth-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--gap-bento);
-  margin-bottom: var(--pad-xs);
+.auth-google-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pad-md);
+  margin: var(--pad-sm) 0;
+  width: 100%;
 }
 
-.auth-tab-btn {
+.google-auth-btn {
   font-family: var(--font);
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 20px;
   background: var(--surface);
   color: var(--text-primary);
   border: 2px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: all var(--transition-fast);
-  text-align: center;
-}
-
-.auth-tab-btn.active {
-  background: var(--col-watching);
-  color: #ffffff;
-  transform: translate(-1px, -1px);
-  box-shadow: 2px 2px 0px var(--border-color);
-}
-
-.auth-tab-btn:hover:not(.active) {
-  transform: translate(-1px, -1px);
-  box-shadow: 2px 2px 0px var(--border-color);
-  background: var(--surface-hover);
-}
-
-.auth-form {
-  display: none;
-  flex-direction: column;
-  gap: var(--pad-md);
-}
-
-.auth-form.active {
-  display: flex;
-}
-
-.auth-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.auth-field label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: var(--text-primary);
-  text-transform: uppercase;
-}
-
-.auth-field input {
-  font-family: var(--font);
-  font-size: 0.85rem;
-  padding: 10px var(--pad-md);
-  border: var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-primary);
-  outline: none;
-  box-shadow: inset 1px 1px 0px rgba(0, 0, 0, 0.05);
-  transition: border-color var(--transition-fast);
-}
-
-.auth-field input:focus {
-  border-color: var(--col-watching);
-}
-
-.auth-submit-btn {
-  font-family: var(--font);
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 12px;
-  background: var(--col-want);
-  color: #ffffff;
-  border: var(--border);
   border-radius: var(--radius);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 3px 3px 0px var(--border-color);
   transition: all var(--transition-fast);
   text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-top: var(--pad-sm);
 }
 
-.auth-submit-btn:hover {
+.google-auth-btn:hover {
+  background: var(--surface-hover);
   transform: translate(-2px, -2px);
-  box-shadow: var(--shadow);
+  box-shadow: 5px 5px 0px var(--border-color);
 }
 
-.auth-submit-btn:active {
+.google-auth-btn:active {
   transform: translate(1px, 1px);
-  box-shadow: none;
+  box-shadow: 1px 1px 0px var(--border-color);
+}
+
+.google-auth-btn__icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.auth-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: var(--pad-xs) var(--pad-sm);
+  margin-top: var(--pad-xs);
+  border: none;
+  background: transparent;
+}
+
+.auth-perk-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.auth-perk-dot {
+  width: 5px;
+  height: 5px;
+  background: var(--col-watching);
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .auth-error {
@@ -2339,6 +2311,46 @@ body.authenticated #header-login-btn {
 }
 
 
+
+.header-user {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.header-user__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  object-fit: cover;
+  background: var(--surface-elevated);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.header-user__avatar:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow);
+}
+
+.header-user__fallback {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 2px solid var(--border-color);
+  box-shadow: var(--shadow-sm);
+  background: var(--col-watching);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
 
 .header-logout-btn {
   font-family: var(--font);

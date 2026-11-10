@@ -40,18 +40,19 @@
   const $detailContent = document.getElementById("detail-content");
   const $headerDownloadBtn = document.getElementById("header-download-btn");
 
+  // Google OAuth Configuration
+  const GOOGLE_CLIENT_ID = "1057565726429-akjhisk4fo0t12a1ggllimfp5qbeets4.apps.googleusercontent.com";
+
   // Auth DOM Elements
   const $authOverlay = document.getElementById("auth-overlay");
-  const $tabLoginBtn = document.getElementById("tab-login-btn");
-  const $tabRegisterBtn = document.getElementById("tab-register-btn");
-  const $loginForm = document.getElementById("login-form");
-  const $registerForm = document.getElementById("register-form");
-  const $loginError = document.getElementById("login-error");
-  const $registerError = document.getElementById("register-error");
+  const $authError = document.getElementById("auth-error");
   const $headerLogoutBtn = document.getElementById("header-logout-btn");
   const $headerLoginBtn = document.getElementById("header-login-btn");
   const $landingCtaBtn = document.getElementById("landing-cta-btn");
   const $authCloseBtn = document.getElementById("auth-close-btn");
+  const $headerUserProfile = document.getElementById("header-user");
+  const $headerUserAvatar = document.getElementById("header-user-avatar");
+  const $headerUserFallback = document.getElementById("header-user-fallback");
 
   // ─── Persistence ────────────────────────────────────────────
   function saveSort() {
@@ -83,21 +84,35 @@
   }
 
   // ─── Authentication & Database Syncing ──────────────────────
-  // ─── Authentication & Database Syncing ──────────────────────
+  let tokenClient = null;
+
   function initAuth() {
     // Show auth modal on header login button click
     if ($headerLoginBtn) {
       $headerLoginBtn.addEventListener("click", () => {
+        if ($authError) $authError.style.display = "none";
         $authOverlay.classList.add("active");
-        showLoginView();
       });
     }
 
-    // Show auth modal on landing CTA button click with Register tab highlighted
+    // Show auth modal on landing CTA button click
     if ($landingCtaBtn) {
       $landingCtaBtn.addEventListener("click", () => {
+        if ($authError) $authError.style.display = "none";
         $authOverlay.classList.add("active");
-        showRegisterView();
+      });
+    }
+
+    // Handle custom Neo-Brutalist Google Sign-In button click
+    const $customGoogleBtn = document.getElementById("custom-google-btn");
+    if ($customGoogleBtn) {
+      $customGoogleBtn.addEventListener("click", () => {
+        if ($authError) $authError.style.display = "none";
+        if (tokenClient) {
+          tokenClient.requestAccessToken({ prompt: "select_account" });
+        } else if (window.google && window.google.accounts && window.google.accounts.id) {
+          google.accounts.id.prompt();
+        }
       });
     }
 
@@ -124,93 +139,6 @@
       }
     });
 
-    // Tab switching
-    $tabLoginBtn.addEventListener("click", () => {
-      $tabLoginBtn.classList.add("active");
-      $tabRegisterBtn.classList.remove("active");
-      $loginForm.classList.add("active");
-      $registerForm.classList.remove("active");
-      document.querySelector(".auth-tabs").style.display = "";
-      $loginError.style.display = "none";
-      $registerError.style.display = "none";
-    });
-
-    $tabRegisterBtn.addEventListener("click", () => {
-      $tabRegisterBtn.classList.add("active");
-      $tabLoginBtn.classList.remove("active");
-      $registerForm.classList.add("active");
-      $loginForm.classList.remove("active");
-      document.querySelector(".auth-tabs").style.display = "";
-      $loginError.style.display = "none";
-      $registerError.style.display = "none";
-    });
-
-    // Login Form Submit
-    $loginForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const username = document.getElementById("login-username").value;
-      const password = document.getElementById("login-password").value;
-
-      $loginError.style.display = "none";
-
-      fetch("api.php?action=login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.error) {
-            $loginError.textContent = data.error;
-            $loginError.style.display = "block";
-          } else {
-            currentUsername = data.username;
-            localIpAddress = data.localIp;
-            migrateLocalStorage().then(() => {
-              fetchLibraryAndRender();
-            });
-          }
-        })
-        .catch((err) => {
-          console.error("Login error:", err);
-          $loginError.textContent = "Failed to connect to server.";
-          $loginError.style.display = "block";
-        });
-    });
-
-    // Register Form Submit
-    $registerForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const username = document.getElementById("register-username").value;
-      const password = document.getElementById("register-password").value;
-
-      $registerError.style.display = "none";
-
-      fetch("api.php?action=register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
-      })
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.error) {
-            $registerError.textContent = data.error;
-            $registerError.style.display = "block";
-          } else {
-            currentUsername = data.username;
-            localIpAddress = data.localIp;
-            migrateLocalStorage().then(() => {
-              fetchLibraryAndRender();
-            });
-          }
-        })
-        .catch((err) => {
-          console.error("Registration error:", err);
-          $registerError.textContent = "Failed to connect to server.";
-          $registerError.style.display = "block";
-        });
-    });
-
     // Logout Button
     if ($headerLogoutBtn) {
       $headerLogoutBtn.addEventListener("click", () => {
@@ -218,17 +146,15 @@
           .then(() => {
             library = {};
             currentUsername = "";
+            updateUserProfileUI("", "");
             renderBoard();
             updateStats();
             document.body.classList.remove("authenticated");
             $authOverlay.classList.remove("active");
             $headerLogoutBtn.style.display = "none";
-            document.getElementById("login-username").value = "";
-            document.getElementById("login-password").value = "";
-            document.getElementById("register-username").value = "";
-            document.getElementById("register-password").value = "";
-            // Reset to login view when logging out
-            showLoginView();
+            if (window.google && window.google.accounts && window.google.accounts.id) {
+              google.accounts.id.disableAutoSelect();
+            }
           })
           .catch((err) => {
             console.error("Logout error:", err);
@@ -236,25 +162,117 @@
       });
     }
 
-    function showLoginView() {
-      $loginForm.classList.add("active");
-      $registerForm.classList.remove("active");
-      $tabLoginBtn.classList.add("active");
-      $tabRegisterBtn.classList.remove("active");
-      document.querySelector(".auth-tabs").style.display = "";
-      $loginError.style.display = "none";
-      $registerError.style.display = "none";
-    }
+    initGoogleIdentity();
+  }
 
-    function showRegisterView() {
-      $loginForm.classList.remove("active");
-      $registerForm.classList.add("active");
-      $tabLoginBtn.classList.remove("active");
-      $tabRegisterBtn.classList.add("active");
-      document.querySelector(".auth-tabs").style.display = "";
-      $loginError.style.display = "none";
-      $registerError.style.display = "none";
+  function updateUserProfileUI(username, picture) {
+    if (!$headerUserProfile) return;
+    if (username) {
+      $headerUserProfile.style.display = "flex";
+      $headerUserProfile.title = `@${username}`;
+
+      if (picture && $headerUserAvatar) {
+        $headerUserAvatar.referrerPolicy = "no-referrer";
+        $headerUserAvatar.crossOrigin = "anonymous";
+        $headerUserAvatar.src = picture;
+        $headerUserAvatar.style.display = "block";
+        if ($headerUserFallback) $headerUserFallback.style.display = "none";
+        $headerUserAvatar.onerror = () => {
+          console.warn("Avatar failed to load, falling back to initial:", picture);
+          $headerUserAvatar.style.display = "none";
+          if ($headerUserFallback) {
+            $headerUserFallback.textContent = (username || "U").charAt(0).toUpperCase();
+            $headerUserFallback.style.display = "flex";
+          }
+        };
+      } else if ($headerUserFallback) {
+        if ($headerUserAvatar) $headerUserAvatar.style.display = "none";
+        $headerUserFallback.textContent = (username || "U").charAt(0).toUpperCase();
+        $headerUserFallback.style.display = "flex";
+      }
+    } else {
+      $headerUserProfile.style.display = "none";
+      if ($headerUserAvatar) $headerUserAvatar.src = "";
+      if ($headerUserFallback) $headerUserFallback.textContent = "";
     }
+  }
+
+  function initGoogleIdentity() {
+    function tryInit() {
+      if (window.google && window.google.accounts) {
+        try {
+          if (window.google.accounts.oauth2) {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+              client_id: GOOGLE_CLIENT_ID,
+              scope: "openid email profile https://www.googleapis.com/auth/userinfo.profile",
+              callback: (tokenResponse) => {
+                if (tokenResponse && tokenResponse.access_token) {
+                  handleGoogleAuthSuccess({ access_token: tokenResponse.access_token });
+                } else if (tokenResponse && tokenResponse.error) {
+                  console.error("Google Auth error:", tokenResponse.error);
+                  if ($authError) {
+                    $authError.textContent = "Google Sign-In was cancelled or failed.";
+                    $authError.style.display = "block";
+                  }
+                }
+              },
+            });
+          }
+
+          if (window.google.accounts.id) {
+            google.accounts.id.initialize({
+              client_id: GOOGLE_CLIENT_ID,
+              callback: (response) => {
+                if (response && response.credential) {
+                  handleGoogleAuthSuccess({ id_token: response.credential });
+                }
+              },
+              auto_select: false,
+              cancel_on_tap_outside: true,
+            });
+          }
+        } catch (e) {
+          console.error("Google Auth init failed:", e);
+        }
+      } else {
+        setTimeout(tryInit, 200);
+      }
+    }
+    tryInit();
+  }
+
+  function handleGoogleAuthSuccess(payload) {
+    if (!payload) return;
+    if ($authError) $authError.style.display = "none";
+
+    fetch("api.php?action=google-auth", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.error) {
+          if ($authError) {
+            $authError.textContent = data.error;
+            $authError.style.display = "block";
+          }
+        } else {
+          currentUsername = data.username;
+          localIpAddress = data.localIp;
+          updateUserProfileUI(data.username, data.picture);
+          migrateLocalStorage().then(() => {
+            fetchLibraryAndRender();
+          });
+        }
+      })
+      .catch((err) => {
+        console.error("Google Auth error:", err);
+        if ($authError) {
+          $authError.textContent = "Failed to connect to authentication server.";
+          $authError.style.display = "block";
+        }
+      });
   }
 
   function checkAuthStatus() {
@@ -264,10 +282,12 @@
         if (data.authenticated) {
           currentUsername = data.username;
           localIpAddress = data.localIp;
+          updateUserProfileUI(data.username, data.picture);
           fetchLibraryAndRender();
         } else {
           currentUsername = "";
           localIpAddress = "";
+          updateUserProfileUI("", "");
           document.body.classList.remove("authenticated");
           $authOverlay.classList.remove("active");
           $headerLogoutBtn.style.display = "none";
@@ -276,6 +296,7 @@
       .catch(() => {
         currentUsername = "";
         localIpAddress = "";
+        updateUserProfileUI("", "");
         document.body.classList.remove("authenticated");
         $authOverlay.classList.remove("active");
         $headerLogoutBtn.style.display = "none";

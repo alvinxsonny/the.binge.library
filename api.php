@@ -37,6 +37,9 @@ if ($isLocal) {
     $db_name = 'if0_42194941_binge_library';
 }
 
+// Google OAuth Client ID
+$google_client_id = '1057565726429-akjhisk4fo0t12a1ggllimfp5qbeets4.apps.googleusercontent.com';
+
 // Connect to Database
 try {
     $dsn = "mysql:host=$db_host;dbname=$db_name;charset=utf8mb4";
@@ -93,9 +96,22 @@ switch ($action) {
     // GET api.php?action=check-auth
     case 'check-auth':
         if (isset($_SESSION['userId'])) {
+            $picture = isset($_SESSION['picture']) ? $_SESSION['picture'] : '';
+            if (empty($picture)) {
+                try {
+                    $uStmt = $pdo->prepare('SELECT picture FROM users WHERE id = ?');
+                    $uStmt->execute([$_SESSION['userId']]);
+                    $row = $uStmt->fetch();
+                    if ($row && !empty($row['picture'])) {
+                        $picture = $row['picture'];
+                        $_SESSION['picture'] = $picture;
+                    }
+                } catch (Exception $e) {}
+            }
             echo json_encode([
                 'authenticated' => true, 
                 'username' => $_SESSION['username'],
+                'picture' => $picture,
                 'localIp' => getLocalIp($isLocal)
             ]);
         } else {
@@ -103,6 +119,174 @@ switch ($action) {
                 'authenticated' => false,
                 'localIp' => getLocalIp($isLocal)
             ]);
+        }
+        break;
+
+    // POST api.php?action=google-auth
+    case 'google-auth':
+        $data = getJsonInput();
+        $idToken = isset($data['id_token']) ? trim($data['id_token']) : '';
+        $accessToken = isset($data['access_token']) ? trim($data['access_token']) : '';
+
+        if (empty($idToken) && empty($accessToken)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Google authorization token is required.']);
+            break;
+        }
+
+        $tokenInfo = null;
+        if (!empty($accessToken)) {
+            // Fetch profile using Google OAuth2 UserInfo endpoint
+            $verifyUrl = 'https://www.googleapis.com/oauth2/v3/userinfo';
+            if (function_exists('curl_init')) {
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, $verifyUrl);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, ['Authorization: Bearer ' . $accessToken]);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+                $response = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if ($httpCode === 200 && $response) {
+                    $tokenInfo = json_decode($response, true);
+                }
+            } else {
+                $context = stream_context_create([
+                    'http' => [
+                        'method' => 'GET',
+                        'header' => "Authorization: Bearer " . $accessToken . "\r\nUser-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\r\n",
+                        'timeout' => 10,
+                        'ignore_errors' => true
+                    ]
+                ]);
+                $response = @file_get_contents($verifyUrl, false, $context);
+                if ($response) {
+                    $tokenInfo = json_decode($response, true);
+                }
+            }
+        } else {
+            // Verify ID token with Google's tokeninfo endpoint
+            $verifyUrl = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . urlencode($idToken);
+            if (function_exists('curl_init')) {
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, $verifyUrl);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+                $response = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+                if ($httpCode === 200 && $response) {
+                    $tokenInfo = json_decode($response, true);
+                }
+            } else {
+                $context = stream_context_create([
+                    'http' => [
+                        'header' => "User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\r\n",
+                        'timeout' => 10,
+                        'ignore_errors' => true
+                    ]
+                ]);
+                $response = @file_get_contents($verifyUrl, false, $context);
+                if ($response) {
+                    $tokenInfo = json_decode($response, true);
+                }
+            }
+
+            if ($tokenInfo && isset($tokenInfo['aud']) && $tokenInfo['aud'] !== $google_client_id) {
+                http_response_code(401);
+                echo json_encode(['error' => 'Token audience mismatch.']);
+                break;
+            }
+        }
+
+        if (!$tokenInfo || empty($tokenInfo['sub']) || empty($tokenInfo['email'])) {
+            http_response_code(401);
+            echo json_encode(['error' => 'Invalid or expired Google token.']);
+            break;
+        }
+
+        $googleId = $tokenInfo['sub'];
+        $email = strtolower(trim($tokenInfo['email']));
+        $name = isset($tokenInfo['name']) ? trim($tokenInfo['name']) : '';
+        $picture = isset($tokenInfo['picture']) ? trim($tokenInfo['picture']) : '';
+
+        try {
+            // 1. Check if user already exists with this google_id
+            $stmt = $pdo->prepare('SELECT * FROM users WHERE google_id = ?');
+            $stmt->execute([$googleId]);
+            $user = $stmt->fetch();
+
+            if (!$user) {
+                // 2. Check if an existing account has this email (for seamless migration)
+                $stmt = $pdo->prepare('SELECT * FROM users WHERE LOWER(email) = ?');
+                $stmt->execute([$email]);
+                $user = $stmt->fetch();
+
+                if ($user) {
+                    // Link the Google ID to the existing account
+                    $updateStmt = $pdo->prepare('UPDATE users SET google_id = ? WHERE id = ?');
+                    $updateStmt->execute([$googleId, $user['id']]);
+                } else {
+                    // 3. New user registration via Google: Use exact email prefix as username
+                    $parts = explode('@', $email);
+                    $baseUsername = preg_replace('/[^a-zA-Z0-9._-]/', '', $parts[0]);
+                    if (empty($baseUsername)) {
+                        $baseUsername = 'user';
+                    }
+                    $baseUsername = substr($baseUsername, 0, 40);
+
+                    // Ensure uniqueness of username in case of collisions
+                    $username = $baseUsername;
+                    $counter = 1;
+                    while (true) {
+                        $checkStmt = $pdo->prepare('SELECT id FROM users WHERE username = ?');
+                        $checkStmt->execute([$username]);
+                        if (!$checkStmt->fetch()) {
+                            break;
+                        }
+                        $username = substr($baseUsername, 0, 35) . $counter;
+                        $counter++;
+                    }
+
+                    $insertStmt = $pdo->prepare('INSERT INTO users (username, google_id, email) VALUES (?, ?, ?)');
+                    $insertStmt->execute([$username, $googleId, $email]);
+                    $userId = $pdo->lastInsertId();
+
+                    $stmt = $pdo->prepare('SELECT * FROM users WHERE id = ?');
+                    $stmt->execute([$userId]);
+                    $user = $stmt->fetch();
+                }
+            }
+
+            // Update user profile picture if provided and column exists
+            if (!empty($picture)) {
+                try {
+                    $picStmt = $pdo->prepare('UPDATE users SET picture = ? WHERE id = ?');
+                    $picStmt->execute([$picture, $user['id']]);
+                    $user['picture'] = $picture;
+                } catch (Exception $e) {
+                    // Picture column might not exist yet, continue safely
+                }
+            }
+
+            // Set session
+            $_SESSION['userId'] = $user['id'];
+            $_SESSION['username'] = $user['username'];
+            $_SESSION['picture'] = !empty($picture) ? $picture : (isset($user['picture']) ? $user['picture'] : '');
+
+            echo json_encode([
+                'success' => true,
+                'username' => $user['username'],
+                'picture' => $_SESSION['picture'],
+                'localIp' => getLocalIp($isLocal)
+            ]);
+        } catch (Exception $e) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Authentication failed: ' . $e->getMessage()]);
         }
         break;
 
