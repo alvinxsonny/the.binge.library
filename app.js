@@ -569,13 +569,29 @@
     return div.innerHTML;
   }
 
-  function formatShortDate(dateStr) {
-    try {
-      const [y, m, d] = dateStr.split("-");
-      return `${d}/${m}`;
-    } catch (e) {
-      return "TBA";
+  function formatOrdinalDate(dateStr, includeYear = false) {
+    if (!dateStr || typeof dateStr !== "string") return "";
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return "";
+    const year = parseInt(parts[0], 10);
+    const month = parseInt(parts[1], 10);
+    const day = parseInt(parts[2], 10);
+    if (isNaN(year) || isNaN(month) || isNaN(day) || month < 1 || month > 12 || day < 1 || day > 31) {
+      return "";
     }
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let suffix = "th";
+    if (day < 11 || day > 13) {
+      if (day % 10 === 1) suffix = "st";
+      else if (day % 10 === 2) suffix = "nd";
+      else if (day % 10 === 3) suffix = "rd";
+    }
+    const base = `${day}${suffix} ${months[month - 1]}`;
+    return includeYear ? `${base}, ${year}` : base;
+  }
+
+  function formatShortDate(dateStr) {
+    return formatOrdinalDate(dateStr, false) || "TBA";
   }
 
   function checkNextEpisode(showId) {
@@ -856,11 +872,22 @@
 
     const totalSeries = Object.keys(library).length;
 
-    // Update header total count badge near the download button with "TOTAL: {count}" heading
+    // Update header local date and total count badge
+    updateHeaderLocalDate();
     const $headerTotalCount = document.getElementById("header-total-count");
     if ($headerTotalCount) {
       $headerTotalCount.textContent = `TOTAL : ${totalSeries}`;
     }
+  }
+
+  function updateHeaderLocalDate() {
+    const $headerLocalDate = document.getElementById("header-local-date");
+    if (!$headerLocalDate) return;
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    $headerLocalDate.textContent = formatOrdinalDate(`${yyyy}-${mm}-${dd}`, true);
   }
 
   function animateCounter(el, target) {
@@ -1240,7 +1267,7 @@
                     ep.number !== null
                       ? `E${String(ep.number).padStart(2, "0")}`
                       : "E??";
-                  const airYear = ep.airdate ? ep.airdate.slice(0, 4) : "";
+                  const airDate = ep.airdate ? formatOrdinalDate(ep.airdate, true) : "";
                   const isWatched = !!show.watchedEpisodes[ep.id];
                   return `<div class="detail__episode-row">
                     <label class="todo-item">
@@ -1249,7 +1276,7 @@
                     </label>
                     <span class="detail__episode-num">${epNum}</span>
                     <span class="detail__episode-name">${escapeHtml(ep.name || "Untitled")}</span>
-                    ${airYear ? `<span class="detail__episode-date">${airYear}</span>` : ""}
+                    ${airDate ? `<span class="detail__episode-date">${airDate}</span>` : ""}
                   </div>`;
                 })
                 .join("");
